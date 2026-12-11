@@ -96,10 +96,17 @@ public open class NotificationActivity :
     }
 
     override fun finish() {
+        // Several paths can finish the activity, only the first one ends the presentation.
+        val wasFinishing = isFinishing
+
         super.finish()
+
+        if (wasFinishing) return
 
         // Skip when notification isn't initialized
         if (!::notification.isInitialized) return
+
+        if (action != null) return
 
         onMainThread {
             ActitoPushUI.lifecycleListeners.forEach {
