@@ -5,6 +5,14 @@
 - Add `trackerId` prop to `ActitoNotification` and `ActitoInAppMessage`
 - Fix uncaught exception from notification open event during quick action reply
 - Fix launch flow by ensuring the post launch flow runs independently
+- Fix notification lifecycle events being emitted more than once
+- Fix missing finished presenting event for URL scheme notifications
+- Fix finished presenting event being emitted before presented for rate and store notifications
+- Fix rate and store notifications reporting as presented when no app could open them
+- Fix close window query parameter being ignored for web links in notifications
+- Fix notification presentation events being emitted when presenting a callback action on its own
+- Fix missing action events when the camera permission is denied
+- Fix video notifications crashing instead of failing to present when their content is invalid
 
 ## 5.3.0
 
