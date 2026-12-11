@@ -21,8 +21,7 @@ public class ActitoRateFragment : NotificationFragment() {
                 val uri = "market://details?id=${inflater.context.packageName}".toUri()
                 val rateIntent = Intent(Intent.ACTION_VIEW, uri)
 
-                callback.onNotificationFragmentStartActivity(rateIntent)
-                callback.onNotificationFragmentFinished()
+                startActivity(rateIntent)
 
                 onMainThread {
                     ActitoPushUI.lifecycleListeners.forEach {
@@ -31,20 +30,33 @@ public class ActitoRateFragment : NotificationFragment() {
                         )
                     }
                 }
+
+                callback.onNotificationFragmentFinished()
             } catch (_: ActivityNotFoundException) {
                 val uri = "https://play.google.com/store/apps/details?id=${inflater.context.packageName}".toUri()
                 val rateIntent = Intent(Intent.ACTION_VIEW, uri)
 
-                callback.onNotificationFragmentStartActivity(rateIntent)
-                callback.onNotificationFragmentFinished()
+                try {
+                    startActivity(rateIntent)
 
-                onMainThread {
-                    ActitoPushUI.lifecycleListeners.forEach {
-                        it.get()?.onNotificationFailedToPresent(
-                            notification,
-                        )
+                    onMainThread {
+                        ActitoPushUI.lifecycleListeners.forEach {
+                            it.get()?.onNotificationPresented(
+                                notification,
+                            )
+                        }
+                    }
+                } catch (_: ActivityNotFoundException) {
+                    onMainThread {
+                        ActitoPushUI.lifecycleListeners.forEach {
+                            it.get()?.onNotificationFailedToPresent(
+                                notification,
+                            )
+                        }
                     }
                 }
+
+                callback.onNotificationFragmentFinished()
             }
         }
 }

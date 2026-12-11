@@ -56,10 +56,17 @@ public class NotificationContainerFragment :
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (!granted) {
-            callback.onNotificationFragmentActionFailed(
-                notification,
-                resources.getString(R.string.actito_action_camera_failed),
-            )
+            val reason = resources.getString(R.string.actito_action_camera_failed)
+            callback.onNotificationFragmentActionFailed(notification, reason)
+
+            pendingAction?.let { action ->
+                onMainThread {
+                    val error = Exception(reason)
+                    ActitoPushUI.lifecycleListeners.forEach {
+                        it.get()?.onActionFailedToExecute(notification, action, error)
+                    }
+                }
+            }
 
             callback.onNotificationFragmentFinished()
             return@registerForActivityResult
@@ -142,7 +149,7 @@ public class NotificationContainerFragment :
             return
         }
 
-        val fragmentClassName = ActitoPushUI.getFragmentCanonicalClassName(notification)
+        val fragmentClassName = if (action == null) ActitoPushUI.getFragmentCanonicalClassName(notification) else null
 
         val fragment = fragmentClassName?.let {
             try {
@@ -220,6 +227,15 @@ public class NotificationContainerFragment :
     }
 
     private fun handleAction(action: ActitoNotification.Action) {
+        // Handled again once the camera permission is granted, after having been announced.
+        if (action !== pendingAction) {
+            onMainThread {
+                ActitoPushUI.lifecycleListeners.forEach {
+                    it.get()?.onActionWillExecute(notification, action)
+                }
+            }
+        }
+
         if (action.camera && isCameraPermissionNeeded && !isCameraPermissionGranted) {
             val permission = Manifest.permission.CAMERA
 
@@ -248,18 +264,20 @@ public class NotificationContainerFragment :
             action = action,
         ) ?: run {
             logger.debug("Unable to create an action handler for '${action.type}'.")
+
+            onMainThread {
+                val error = Exception("Unable to create an action handler for '${action.type}'.")
+                ActitoPushUI.lifecycleListeners.forEach {
+                    it.get()?.onActionFailedToExecute(notification, action, error)
+                }
+            }
+
             return
         }
 
         lifecycleScope.launch {
             try {
                 callback.onNotificationFragmentStartProgress(notification)
-
-                onMainThread {
-                    ActitoPushUI.lifecycleListeners.forEach {
-                        it.get()?.onActionWillExecute(notification, action)
-                    }
-                }
 
                 val result = actionHandler.execute()
                 pendingResult = result

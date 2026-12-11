@@ -1,6 +1,8 @@
 package com.actito.push.ui.utils
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -24,8 +26,10 @@ import com.actito.utilities.threading.onMainThread
 internal open class NotificationWebViewClient(
     private val notification: ActitoNotification,
     private val callback: NotificationFragment.Callback,
+    isRestored: Boolean = false,
 ) : WebViewClient() {
-    private var hasInitialLoadCompleted = false
+    // A re-created fragment already reported the outcome of the initial load.
+    private var hasInitialLoadCompleted = isRestored
 
     @RequiresApi(Build.VERSION_CODES.N)
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
@@ -55,6 +59,8 @@ internal open class NotificationWebViewClient(
 
         hasInitialLoadCompleted = true
 
+        if (view.isHostFinishing) return
+
         onMainThread {
             ActitoPushUI.lifecycleListeners.forEach {
                 it.get()?.onNotificationPresented(notification)
@@ -71,12 +77,20 @@ internal open class NotificationWebViewClient(
 
         hasInitialLoadCompleted = true
 
+        if (view?.isHostFinishing == true) return
+
         onMainThread {
             ActitoPushUI.lifecycleListeners.forEach {
                 it.get()?.onNotificationFailedToPresent(notification)
             }
         }
     }
+
+    private val WebView.isHostFinishing: Boolean
+        get() = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>()
+            .firstOrNull()
+            ?.isFinishing == true
 
     private fun shouldCloseWindow(uri: Uri?): Boolean {
         if (uri != null && uri.isHierarchical) {
@@ -160,6 +174,11 @@ internal open class NotificationWebViewClient(
                     callback.onNotificationFragmentFinished()
                 }
 
+                return true
+            }
+
+            if (shouldCloseWindow(uri)) {
+                callback.onNotificationFragmentFinished()
                 return true
             }
 
