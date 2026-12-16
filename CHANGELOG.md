@@ -6,6 +6,7 @@
 - Fix uncaught exception from notification open event during quick action reply
 - Fix launch flow by ensuring the post launch flow runs independently
 - Fix notification center not being cleared on unlaunch when the inbox module is not used
+- Fix device updates racing with `unlaunch()`
 
 ## 5.3.0
 
