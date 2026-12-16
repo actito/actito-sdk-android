@@ -432,6 +432,11 @@ public object ActitoGeo {
         updateBluetoothState(beaconSupport.isEnabled)
 
         actitoCoroutineScope.launch {
+            if (!Actito.isReady) {
+                logger.debug("Actito is not ready. Skipping the device location clear.")
+                return@launch
+            }
+
             try {
                 clearLocation()
                 logger.debug("Device location cleared.")
@@ -885,6 +890,11 @@ public object ActitoGeo {
 
         if (!hasForegroundLocationPermission) {
             actitoCoroutineScope.launch {
+                if (!Actito.isReady) {
+                    logger.debug("Actito is not ready. Skipping the device location clear.")
+                    return@launch
+                }
+
                 try {
                     lastKnownLocation = null
                     clearLocation()
@@ -997,6 +1007,11 @@ public object ActitoGeo {
     }
 
     internal suspend fun updateLocation(location: Location, country: String?): Unit = withContext(Dispatchers.IO) {
+        if (!Actito.isReady) {
+            logger.debug("Actito is not ready. Skipping the location update.")
+            throw ActitoNotReadyException()
+        }
+
         val device = Actito.device().currentDevice ?: run {
             logger.warning("Unable to update location without a device.")
             throw IllegalStateException("Unable to update location without a device.")
@@ -1045,6 +1060,11 @@ public object ActitoGeo {
 
     private fun updateBluetoothState(enabled: Boolean) {
         if (hasBluetoothEnabled == enabled) return
+
+        if (!Actito.isReady) {
+            logger.debug("Actito is not ready. Skipping the bluetooth state update.")
+            return
+        }
 
         val device = Actito.device().currentDevice ?: run {
             logger.warning("Cannot update the bluetooth state without a device.")

@@ -3,6 +3,7 @@ package com.actito
 import android.content.Intent
 import com.actito.internal.ACTITO_VERSION
 import com.actito.internal.ActitoFrameworkDetector
+import com.actito.internal.ActitoLaunchState
 import com.actito.internal.components.ActitoSessionComponent
 import com.actito.internal.logger
 import com.actito.internal.network.NetworkException
@@ -133,10 +134,12 @@ public class ActitoDeviceComponent internal constructor() {
             .response()
 
         // Update current device properties.
-        storedDevice = device.copy(
-            userId = userId,
-            userName = userName,
-        )
+        updateStoredDevice(device.id) {
+            copy(
+                userId = userId,
+                userName = userName,
+            )
+        }
     }
 
     /**
@@ -349,7 +352,7 @@ public class ActitoDeviceComponent internal constructor() {
             .dnd
 
         // Update current device properties.
-        storedDevice = device.copy(dnd = dnd)
+        updateStoredDevice(device.id) { copy(dnd = dnd) }
 
         return@withContext dnd
     }
@@ -385,7 +388,7 @@ public class ActitoDeviceComponent internal constructor() {
             .response()
 
         // Update current device properties.
-        storedDevice = device.copy(dnd = dnd)
+        updateStoredDevice(device.id) { copy(dnd = dnd) }
     }
 
     /**
@@ -416,7 +419,7 @@ public class ActitoDeviceComponent internal constructor() {
             .response()
 
         // Update current device properties.
-        storedDevice = device.copy(dnd = null)
+        updateStoredDevice(device.id) { copy(dnd = null) }
     }
 
     /**
@@ -443,7 +446,7 @@ public class ActitoDeviceComponent internal constructor() {
             ?: mapOf()
 
         // Update current device properties.
-        storedDevice = device.copy(userData = userData)
+        updateStoredDevice(device.id) { copy(userData = userData) }
 
         return@withContext userData
     }
@@ -475,7 +478,7 @@ public class ActitoDeviceComponent internal constructor() {
             .response()
 
         // Update current device properties.
-        storedDevice = device.copy(userData = userData.filterNotNull { it.value })
+        updateStoredDevice(device.id) { copy(userData = userData.filterNotNull { it.value }) }
     }
 
     /**
@@ -556,7 +559,10 @@ public class ActitoDeviceComponent internal constructor() {
     }
 
     internal suspend fun delete(): Unit = withContext(Dispatchers.IO) {
-        checkPrerequisites()
+        if (Actito.state != ActitoLaunchState.UNLAUNCHING) {
+            logger.warning("The device can only be removed while Actito is un-launching.")
+            throw ActitoNotReadyException()
+        }
 
         val device = checkNotNull(storedDevice)
 
@@ -577,6 +583,17 @@ public class ActitoDeviceComponent internal constructor() {
             logger.warning("Actito is not ready yet.")
             throw ActitoNotReadyException()
         }
+    }
+
+    private fun updateStoredDevice(deviceId: String, transform: StoredDevice.() -> StoredDevice) {
+        val current = storedDevice
+
+        if (!Actito.isReady || current?.id != deviceId) {
+            logger.debug("Discarding the local update of device '$deviceId': it was removed or replaced meanwhile.")
+            return
+        }
+
+        storedDevice = current.transform()
     }
 
     private suspend fun createDevice(): Unit = withContext(Dispatchers.IO) {
@@ -755,10 +772,12 @@ public class ActitoDeviceComponent internal constructor() {
             .response()
 
         // Update current device properties.
-        storedDevice = device.copy(
-            language = language,
-            region = region,
-        )
+        updateStoredDevice(device.id) {
+            copy(
+                language = language,
+                region = region,
+            )
+        }
     }
 
     internal suspend fun updateTimeZone() {
