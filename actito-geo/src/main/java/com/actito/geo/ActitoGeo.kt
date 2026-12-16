@@ -570,6 +570,11 @@ public object ActitoGeo {
                     return@launch
                 }
 
+                if (!hasLocationServicesEnabled) {
+                    logger.debug("Location services were disabled meanwhile. Skipping the region monitoring.")
+                    return@launch
+                }
+
                 try {
                     logger.debug("Monitoring nearest regions.")
                     monitorRegions(regions)
@@ -1007,9 +1012,9 @@ public object ActitoGeo {
     }
 
     internal suspend fun updateLocation(location: Location, country: String?): Unit = withContext(Dispatchers.IO) {
-        if (!Actito.isReady) {
-            logger.debug("Actito is not ready. Skipping the location update.")
-            throw ActitoNotReadyException()
+        if (!hasLocationServicesEnabled) {
+            logger.debug("Location services were disabled meanwhile. Skipping the location update.")
+            return@withContext
         }
 
         val device = Actito.device().currentDevice ?: run {
