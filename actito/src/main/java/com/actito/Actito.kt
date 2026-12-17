@@ -123,6 +123,7 @@ public object Actito {
      * Indicates whether Actito is ready.
      *
      * This property returns `true` once the SDK has completed the initialization process and is ready for use.
+     * It returns `false` again as soon as [unlaunch] starts, before the device is removed.
      */
     @JvmStatic
     public val isReady: Boolean
@@ -315,6 +316,11 @@ public object Actito {
             throw ActitoNotConfiguredException()
         }
 
+        if (state == ActitoLaunchState.UNLAUNCHING) {
+            logger.warning("Actito is un-launching. Cannot launch until it has finished.")
+            throw ActitoNotReadyException()
+        }
+
         if (state > ActitoLaunchState.CONFIGURED) {
             logger.warning("Actito has already been launched. Skipping...")
             return@withContext
@@ -428,30 +434,43 @@ public object Actito {
      * the servers. It destroys all the device's data permanently.
      */
     public suspend fun unlaunch(): Unit = withContext(Dispatchers.IO) {
-        if (!isReady) {
-            logger.warning("Cannot un-launch Actito before it has been launched.")
+        if (state != ActitoLaunchState.READY) {
+            if (state == ActitoLaunchState.UNLAUNCHING) {
+                logger.warning("Actito is already un-launching.")
+            } else {
+                logger.warning("Cannot un-launch Actito before it has been launched.")
+            }
+
             throw ActitoNotReadyException()
         }
 
-        logger.info("Un-launching Actito.")
-        ActitoSessionComponent.unlaunch()
+        state = ActitoLaunchState.UNLAUNCHING
 
-        // Loop all possible modules and un-launch the available ones.
-        ActitoLaunchComponent.Module.entries.reversed().forEach { module ->
-            module.instance?.run {
-                logger.debug("Un-launching module: ${module.name.lowercase()}.")
+        try {
+            logger.info("Un-launching Actito.")
+            ActitoSessionComponent.unlaunch()
 
-                try {
-                    this.unlaunch()
-                } catch (e: Exception) {
-                    logger.debug("Failed to un-launch ${module.name.lowercase()}': $e")
-                    throw e
+            // Loop all possible modules and un-launch the available ones.
+            ActitoLaunchComponent.Module.entries.reversed().forEach { module ->
+                module.instance?.run {
+                    logger.debug("Un-launching module: ${module.name.lowercase()}.")
+
+                    try {
+                        this.unlaunch()
+                    } catch (e: Exception) {
+                        logger.debug("Failed to un-launch ${module.name.lowercase()}': $e")
+                        throw e
+                    }
                 }
             }
-        }
 
-        logger.debug("Removing device.")
-        device().delete()
+            logger.debug("Removing device.")
+            device().delete()
+        } catch (e: Exception) {
+            logger.warning("Failed to un-launch Actito. It remains launched.")
+            state = ActitoLaunchState.READY
+            throw e
+        }
 
         // Discard the events stored for the removed device.
         events().cancelUploadWorker()

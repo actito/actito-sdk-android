@@ -8,6 +8,7 @@
 - Fix notification center not being cleared on unlaunch when the inbox module is not used
 - Fix events lost when the service can't be reached, including events sent in the background on Android 15+. They are now stored and sent when possible
 - Skip the inbox sync during launch when the inbox is disabled
+- Fix device updates racing with `unlaunch()`
 
 ## 5.3.0
 

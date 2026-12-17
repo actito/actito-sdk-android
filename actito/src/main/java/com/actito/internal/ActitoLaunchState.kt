@@ -5,4 +5,5 @@ internal enum class ActitoLaunchState {
     CONFIGURED,
     LAUNCHING,
     READY,
+    UNLAUNCHING,
 }

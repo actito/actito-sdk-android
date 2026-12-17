@@ -336,6 +336,11 @@ public object ActitoPush {
      * being received.
      */
     public suspend fun disableRemoteNotifications(): Unit = withContext(Dispatchers.IO) {
+        if (!Actito.isReady) {
+            logger.warning("Actito is not ready yet.")
+            throw ActitoNotReadyException()
+        }
+
         // Keep track of the status in local storage.
         sharedPreferences.remoteNotificationsEnabled = false
 
@@ -1099,6 +1104,11 @@ public object ActitoPush {
     ): Unit = withContext(Dispatchers.IO) {
         logger.debug("Updating push subscription.")
 
+        if (!Actito.isReady) {
+            logger.warning("Actito is not ready yet.")
+            throw ActitoNotReadyException()
+        }
+
         val device = checkNotNull(Actito.device().currentDevice)
 
         val previousTransport = this@ActitoPush.transport
@@ -1122,6 +1132,11 @@ public object ActitoPush {
         ActitoRequest.Builder()
             .put("/push/${device.id}", payload)
             .response()
+
+        if (!isCurrentDevice(device.id)) {
+            logger.debug("Discarding the push subscription update: the device was removed or replaced meanwhile.")
+            return@withContext
+        }
 
         val subscription = token?.let { ActitoPushSubscription(token = it) }
 
@@ -1149,6 +1164,11 @@ public object ActitoPush {
     private suspend fun updateDeviceNotificationSettings(): Unit = withContext(Dispatchers.IO) {
         logger.debug("Updating user notification settings.")
 
+        if (!Actito.isReady) {
+            logger.warning("Actito is not ready yet.")
+            throw ActitoNotReadyException()
+        }
+
         val device = checkNotNull(Actito.device().currentDevice)
 
         val previousAllowedUI = this@ActitoPush.allowedUI
@@ -1165,6 +1185,11 @@ public object ActitoPush {
             ActitoRequest.Builder()
                 .put("/push/${device.id}", payload)
                 .response()
+
+            if (!isCurrentDevice(device.id)) {
+                logger.debug("Discarding the notification settings update: the device was removed or replaced.")
+                return@withContext
+            }
 
             logger.debug("User notification settings updated.")
             this@ActitoPush.allowedUI = allowedUI
@@ -1185,6 +1210,9 @@ public object ActitoPush {
             }
         }
     }
+
+    private fun isCurrentDevice(deviceId: String): Boolean =
+        Actito.isReady && Actito.device().currentDevice?.id == deviceId
 
     private fun hasNotificationPermission(context: Context): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled()
