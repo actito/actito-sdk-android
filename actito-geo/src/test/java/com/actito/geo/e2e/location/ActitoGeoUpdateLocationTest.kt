@@ -1,6 +1,7 @@
 package com.actito.geo.e2e.location
 
 import com.actito.Actito
+import com.actito.geo.ActitoGeo
 import com.actito.geo.e2e.common.TestLocations
 import com.actito.geo.e2e.network.ktx.getRemoteDevice
 import com.actito.geo.ktx.geo
@@ -50,6 +51,7 @@ class ActitoGeoUpdateLocationTest {
     fun `update and clear device location`() = runTest {
         val currentDevice = requireNotNull(Actito.device().currentDevice)
         val location = TestLocations.fozDoDouro
+        ActitoGeo.localStorage.locationServicesEnabled = true
         Actito.geo().updateLocation(location, null)
 
         var remoteDevice = ActitoTestRestApiClient.getRemoteDevice(currentDevice.id)
