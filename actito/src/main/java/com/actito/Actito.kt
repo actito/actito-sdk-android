@@ -472,6 +472,10 @@ public object Actito {
             throw e
         }
 
+        // Discard the events stored for the removed device.
+        events().cancelUploadWorker()
+        database.events().clear()
+
         logger.info("Un-launched Actito.")
         state = ActitoLaunchState.CONFIGURED
 
