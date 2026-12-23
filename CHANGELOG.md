@@ -14,6 +14,8 @@
 - Fix notification presentation events being emitted when presenting a callback action on its own
 - Fix missing action events when the camera permission is denied
 - Fix video notifications crashing instead of failing to present when their content is invalid
+- Fix events lost when the service can't be reached, including events sent in the background on Android 15+. They are now stored and sent when possible
+- Skip the inbox sync during launch when the inbox is disabled
 
 ## 5.3.0
 
