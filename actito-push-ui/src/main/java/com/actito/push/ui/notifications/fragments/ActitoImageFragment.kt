@@ -34,6 +34,8 @@ public class ActitoImageFragment : NotificationFragment() {
             binding.pager.adapter = ImageAdapter(notification, this)
         }
 
+        if (savedInstanceState != null) return
+
         if (notification.content.isEmpty()) {
             onMainThread {
                 ActitoPushUI.lifecycleListeners.forEach {

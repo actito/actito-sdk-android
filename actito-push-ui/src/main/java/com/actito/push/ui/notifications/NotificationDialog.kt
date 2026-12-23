@@ -75,8 +75,10 @@ public class NotificationDialog : DialogFragment() {
 
         val dialog = builder.create()
 
-        onMainThread {
-            ActitoPushUI.lifecycleListeners.forEach { it.get()?.onNotificationPresented(notification) }
+        if (savedInstanceState == null) {
+            onMainThread {
+                ActitoPushUI.lifecycleListeners.forEach { it.get()?.onNotificationPresented(notification) }
+            }
         }
 
         return dialog

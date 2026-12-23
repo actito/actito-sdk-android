@@ -38,24 +38,29 @@ public class ActitoVideoFragment : NotificationFragment() {
         binding.webView.settings.useWideViewPort = true
         binding.webView.settings.builtInZoomControls = true
         binding.webView.webChromeClient = VideoChromeClient()
-        binding.webView.webViewClient = NotificationWebViewClient(notification, callback)
+        binding.webView.webViewClient = NotificationWebViewClient(
+            notification = notification,
+            callback = callback,
+            isRestored = savedInstanceState != null,
+        )
 
         val content = notification.content.firstOrNull()
+        val data = content?.data as? String
         val html = when (content?.type) {
-            "re.notifica.content.YouTube" -> getYouTubeVideoHtml(content.data as String)
-            "re.notifica.content.Vimeo" -> getVimeoVideoHtml(content.data as String)
-            "re.notifica.content.HTML5Video" -> getHtml5VideoHtml(content.data as String)
-            else -> {
-                onMainThread {
-                    ActitoPushUI.lifecycleListeners.forEach {
-                        it.get()?.onNotificationFailedToPresent(
-                            notification,
-                        )
-                    }
+            "re.notifica.content.YouTube" -> data?.let { getYouTubeVideoHtml(it) }
+            "re.notifica.content.Vimeo" -> data?.let { getVimeoVideoHtml(it) }
+            "re.notifica.content.HTML5Video" -> data?.let { getHtml5VideoHtml(it) }
+            else -> null
+        } ?: run {
+            onMainThread {
+                ActitoPushUI.lifecycleListeners.forEach {
+                    it.get()?.onNotificationFailedToPresent(
+                        notification,
+                    )
                 }
-
-                return
             }
+
+            return
         }
 
         val referrer = context?.packageName?.let { "https://$it" }

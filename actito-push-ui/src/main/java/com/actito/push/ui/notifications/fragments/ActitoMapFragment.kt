@@ -21,6 +21,7 @@ import com.google.android.gms.maps.model.MarkerOptions
 public class ActitoMapFragment : SupportMapFragment(), OnMapReadyCallback {
 
     private lateinit var notification: ActitoNotification
+    private var isRestored = false
     // private lateinit var callback: NotificationFragment.Callback
 
     private val notificationMarkers: List<NotificationMarker> by lazy {
@@ -42,6 +43,7 @@ public class ActitoMapFragment : SupportMapFragment(), OnMapReadyCallback {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isRestored = savedInstanceState != null
 
         // TODO callback
 //        try {
@@ -74,6 +76,8 @@ public class ActitoMapFragment : SupportMapFragment(), OnMapReadyCallback {
 
         populateMarkers(map)
         configureMapZoom(map)
+
+        if (isRestored) return
 
         onMainThread {
             ActitoPushUI.lifecycleListeners.forEach {

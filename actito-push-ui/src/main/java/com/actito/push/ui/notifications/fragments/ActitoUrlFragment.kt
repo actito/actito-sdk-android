@@ -35,7 +35,11 @@ public class ActitoUrlFragment : NotificationFragment() {
         binding.webView.settings.domStorageEnabled = true
         binding.webView.clearCache(true)
         binding.webView.webChromeClient = WebChromeClient()
-        binding.webView.webViewClient = NotificationWebViewClient(notification, callback)
+        binding.webView.webViewClient = NotificationWebViewClient(
+            notification = notification,
+            callback = callback,
+            isRestored = savedInstanceState != null,
+        )
 
         setupContent()
     }

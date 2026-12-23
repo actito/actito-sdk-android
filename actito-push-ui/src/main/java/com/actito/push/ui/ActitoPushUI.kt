@@ -204,11 +204,8 @@ public object ActitoPushUI {
 
         actitoCoroutineScope.launch {
             try {
-                onMainThread {
-                    lifecycleListeners.forEach { it.get()?.onActionWillExecute(notification, action) }
-                }
-
                 if (action.type == ActitoNotification.Action.TYPE_CALLBACK && (action.camera || action.keyboard)) {
+                    // The notification activity executes the action, emitting onActionWillExecute itself.
                     val intent = Intent(Actito.requireContext(), notificationActivity)
                         .putExtra(Actito.INTENT_EXTRA_NOTIFICATION, notification)
                         .putExtra(Actito.INTENT_EXTRA_ACTION, action)
@@ -222,6 +219,10 @@ public object ActitoPushUI {
                     }
 
                     return@launch
+                }
+
+                onMainThread {
+                    lifecycleListeners.forEach { it.get()?.onActionWillExecute(notification, action) }
                 }
 
                 val handler = createActionHandler(activity, notification, action) ?: run {
@@ -527,6 +528,7 @@ public object ActitoPushUI {
 
         onMainThread {
             lifecycleListeners.forEach { it.get()?.onNotificationPresented(notification) }
+            lifecycleListeners.forEach { it.get()?.onNotificationFinishedPresenting(notification) }
         }
     }
 

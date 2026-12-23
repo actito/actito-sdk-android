@@ -72,63 +72,68 @@ public class ActitoStoreFragment : NotificationFragment() {
             try {
                 val rateIntent = Intent(Intent.ACTION_VIEW, uri)
 
-                callback.onNotificationFragmentStartActivity(rateIntent)
-                callback.onNotificationFragmentFinished()
+                startActivity(rateIntent)
 
                 onMainThread {
                     ActitoPushUI.lifecycleListeners.forEach {
                         it.get()?.onNotificationPresented(notification)
                     }
                 }
+
+                callback.onNotificationFragmentFinished()
             } catch (_: ActivityNotFoundException) {
                 if (altUri != null) {
                     try {
                         val rateIntent = Intent(Intent.ACTION_VIEW, altUri)
 
-                        callback.onNotificationFragmentStartActivity(rateIntent)
-                        callback.onNotificationFragmentFinished()
+                        startActivity(rateIntent)
 
                         onMainThread {
                             ActitoPushUI.lifecycleListeners.forEach {
                                 it.get()?.onNotificationPresented(notification)
                             }
                         }
+
+                        callback.onNotificationFragmentFinished()
                     } catch (_: ActivityNotFoundException) {
                         callback.onNotificationFragmentActionFailed(
                             resources.getString(R.string.actito_google_play_intent_failed),
                         )
-                        callback.onNotificationFragmentFinished()
 
                         onMainThread {
                             ActitoPushUI.lifecycleListeners.forEach {
                                 it.get()?.onNotificationFailedToPresent(notification)
                             }
                         }
+
+                        callback.onNotificationFragmentFinished()
                     }
                 } else {
                     callback.onNotificationFragmentActionFailed(
                         resources.getString(R.string.actito_google_play_intent_failed),
                     )
-                    callback.onNotificationFragmentFinished()
 
                     onMainThread {
                         ActitoPushUI.lifecycleListeners.forEach {
                             it.get()?.onNotificationFailedToPresent(notification)
                         }
                     }
+
+                    callback.onNotificationFragmentFinished()
                 }
             }
         } else {
             callback.onNotificationFragmentActionFailed(
                 resources.getString(R.string.actito_google_play_intent_failed),
             )
-            callback.onNotificationFragmentFinished()
 
             onMainThread {
                 ActitoPushUI.lifecycleListeners.forEach {
                     it.get()?.onNotificationFailedToPresent(notification)
                 }
             }
+
+            callback.onNotificationFragmentFinished()
         }
     }
 
